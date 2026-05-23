@@ -52,7 +52,7 @@ namespace margelo::nitro::nitrowebrtcvad {
       // Methods
       virtual void start(double mode, double sampleRate, double frameMs, double speechStartFrames, double speechEndFrames) = 0;
       virtual void stop() = 0;
-      virtual void setListener(const std::function<void(const std::string& /* eventType */, double /* timestampMs */)>& listener) = 0;
+      virtual void setListener(const std::function<void(const std::string& /* eventType */, double /* timestampMs */, bool /* isSpeech */, double /* speechFrames */, double /* silenceFrames */, double /* speechStartFrames */, double /* speechEndFrames */)>& listener) = 0;
       virtual void clearListener() = 0;
       virtual bool processFrame(const std::shared_ptr<ArrayBuffer>& pcm16) = 0;
 

@@ -18,7 +18,9 @@ class HybridNitroWebrtcVad : public HybridNitroWebrtcVadSpec {
        
         void start(double mode, double sampleRate, double frameMs, double speechStartFrames, double speechEndFrames) override;
         void stop() override;
-        void setListener(const std::function<void(const std::string&, double)>& listener) override;
+        void setListener(
+            const std::function<void(const std::string&, double, bool, double, double, double, double)>& listener
+        ) override;
         void clearListener() override;
         bool processFrame(const std::shared_ptr<ArrayBuffer>& pcm16) override;
         bool processAudioInputFrame(const int16_t* samples, size_t sampleCount);
@@ -29,7 +31,7 @@ class HybridNitroWebrtcVad : public HybridNitroWebrtcVadSpec {
         void clearActiveAudioInputInstance();
         void processVadResultLocked(bool isSpeech, bool& shouldEmitSpeechStart, bool& shouldEmitSpeechEnd);
         void resetVadLocked();
-        void emitEvent(const std::string& eventType);
+        void emitEvent(const std::string& eventType, bool isSpeech, int speechFrames, int silenceFrames);
 
         std::mutex mutex_;
         VadInst* vad_ = nullptr;
@@ -41,6 +43,6 @@ class HybridNitroWebrtcVad : public HybridNitroWebrtcVadSpec {
         int silenceFrames_ = 0;
         bool isRunning_ = false;
         bool isSpeechActive_ = false;
-        std::function<void(const std::string&, double)> listener_;
+        std::function<void(const std::string&, double, bool, double, double, double, double)> listener_;
     };
 } // namespace margelo::nitro::nitrowebrtcvad

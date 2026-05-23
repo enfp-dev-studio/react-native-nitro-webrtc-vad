@@ -6,7 +6,15 @@ const nativeNitroWebrtcVad =
 
 export type VadEventType = 'speechStart' | 'speechEnd'
 
-export type VadListener = (eventType: VadEventType, timestampMs: number) => void
+export type VadEventInfo = {
+  isSpeech: boolean
+  speechFrames: number
+  silenceFrames: number
+  speechStartFrames: number
+  speechEndFrames: number
+}
+
+export type VadListener = (eventType: VadEventType, timestampMs: number, info: VadEventInfo) => void
 
 export type VadStartOptions = {
   mode?: number
@@ -30,8 +38,22 @@ export const NitroWebrtcVad = {
     nativeNitroWebrtcVad.stop()
   },
   setListener(listener: VadListener) {
-    nativeNitroWebrtcVad.setListener((eventType, timestampMs) => {
-      listener(eventType as VadEventType, timestampMs)
+    nativeNitroWebrtcVad.setListener((
+      eventType,
+      timestampMs,
+      isSpeech,
+      speechFrames,
+      silenceFrames,
+      speechStartFrames,
+      speechEndFrames
+    ) => {
+      listener(eventType as VadEventType, timestampMs, {
+        isSpeech,
+        speechFrames,
+        silenceFrames,
+        speechStartFrames,
+        speechEndFrames,
+      })
     })
   },
   clearListener() {

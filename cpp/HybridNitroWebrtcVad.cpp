@@ -94,7 +94,9 @@ void HybridNitroWebrtcVad::stop() {
     resetVadLocked();
 }
 
-void HybridNitroWebrtcVad::setListener(const std::function<void(const std::string&, double)>& listener) {
+void HybridNitroWebrtcVad::setListener(
+    const std::function<void(const std::string&, double, bool, double, double, double, double)>& listener
+) {
     std::lock_guard<std::mutex> lock(mutex_);
     listener_ = listener;
 }
@@ -131,6 +133,8 @@ bool HybridNitroWebrtcVad::processAudioInputFrame(const int16_t* samples, size_t
     bool shouldEmitSpeechStart = false;
     bool shouldEmitSpeechEnd = false;
     bool isSpeech = false;
+    int speechFrames = 0;
+    int silenceFrames = 0;
 
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -145,13 +149,15 @@ bool HybridNitroWebrtcVad::processAudioInputFrame(const int16_t* samples, size_t
 
         isSpeech = result == 1;
         processVadResultLocked(isSpeech, shouldEmitSpeechStart, shouldEmitSpeechEnd);
+        speechFrames = speechFrames_;
+        silenceFrames = silenceFrames_;
     }
 
     if (shouldEmitSpeechStart) {
-        emitEvent("speechStart");
+        emitEvent("speechStart", isSpeech, speechFrames, silenceFrames);
     }
     if (shouldEmitSpeechEnd) {
-        emitEvent("speechEnd");
+        emitEvent("speechEnd", isSpeech, speechFrames, silenceFrames);
     }
 
     return isSpeech;
@@ -176,7 +182,7 @@ void HybridNitroWebrtcVad::handlePlatformAudioInputStopped() {
     }
 
     if (shouldEmitSpeechEnd) {
-        emitEvent("speechEnd");
+        emitEvent("speechEnd", false, 0, speechEndFrames_);
     }
 }
 
@@ -231,11 +237,15 @@ void HybridNitroWebrtcVad::resetVadLocked() {
     isSpeechActive_ = false;
 }
 
-void HybridNitroWebrtcVad::emitEvent(const std::string& eventType) {
-    std::function<void(const std::string&, double)> listener;
+void HybridNitroWebrtcVad::emitEvent(const std::string& eventType, bool isSpeech, int speechFrames, int silenceFrames) {
+    std::function<void(const std::string&, double, bool, double, double, double, double)> listener;
+    int speechStartFrames = 0;
+    int speechEndFrames = 0;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         listener = listener_;
+        speechStartFrames = speechStartFrames_;
+        speechEndFrames = speechEndFrames_;
     }
     if (!listener) {
         return;
@@ -243,7 +253,15 @@ void HybridNitroWebrtcVad::emitEvent(const std::string& eventType) {
 
     const auto now = std::chrono::system_clock::now();
     const auto timestampMs = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
-    listener(eventType, static_cast<double>(timestampMs));
+    listener(
+        eventType,
+        static_cast<double>(timestampMs),
+        isSpeech,
+        static_cast<double>(speechFrames),
+        static_cast<double>(silenceFrames),
+        static_cast<double>(speechStartFrames),
+        static_cast<double>(speechEndFrames)
+    );
 }
 
 namespace {

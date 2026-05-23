@@ -33,9 +33,11 @@ function App(): React.JSX.Element {
         return;
       }
 
-      NitroWebrtcVad.setListener((eventType: VadEventType, timestampMs: number) => {
+      NitroWebrtcVad.setListener((eventType: VadEventType, timestampMs: number, info) => {
         setLastResult(eventType);
-        addLog(`${eventType} ${timestampMs}`);
+        addLog(
+          `${eventType} ${timestampMs} speech=${info.speechFrames}/${info.speechStartFrames} silence=${info.silenceFrames}/${info.speechEndFrames}`
+        );
       });
       NitroWebrtcVad.start();
       setIsRunning(true);
